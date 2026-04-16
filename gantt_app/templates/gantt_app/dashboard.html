@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <h1>Mes Projets Scrum</h1>
+    <a href="{% url 'project_create' %}" class="btn btn-primary"><i class="fas fa-plus"></i> Nouveau Projet</a>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem;">
+    {% for project in projects %}
+    <div class="card">
+        <h3 style="margin-top: 0; color: var(--primary);">{{ project.name }}</h3>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">{{ project.description|truncatewords:15 }}</p>
+        
+        <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.85rem; margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 1rem;">
+            <div><i class="fas fa-user-tie" style="width: 20px;"></i> <strong>PO :</strong> {{ project.product_owner.username|default:"Non assigné" }}</div>
+            <div><i class="fas fa-user-shield" style="width: 20px;"></i> <strong>SM :</strong> {{ project.scrum_master.username|default:"Non assigné" }}</div>
+        </div>
+        
+        <div style="margin-top: 1.5rem;">
+            <a href="{% url 'project_detail' project.id %}" class="btn btn-outline" style="width: 100%; justify-content: center;">Ouvrir le Projet</a>
+        </div>
+    </div>
+    {% empty %}
+    <div style="grid-column: 1/-1; text-align: center; padding: 4rem; background: var(--surface); border-radius: 1rem; border: 1px dashed var(--border);">
+        <i class="fas fa-folder-open" style="font-size: 3rem; color: var(--border); margin-bottom: 1rem;"></i>
+        <p>Aucun projet trouvé. Commencez par en créer un !</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

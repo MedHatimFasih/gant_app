@@ -1,0 +1,259 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem;">
+    <div>
+        <h1 style="margin: 0; color: var(--primary);">{{ project.name }}</h1>
+        <p style="color: var(--text-muted);">{{ project.description }}</p>
+    </div>
+    <div style="display: flex; gap: 0.5rem;">
+        <button onclick="changeView('Day')" class="btn btn-outline">Jour</button>
+        <button onclick="changeView('Week')" class="btn btn-outline">Semaine</button>
+        <button onclick="changeView('Month')" class="btn btn-outline">Mois</button>
+        
+        <div style="width: 1px; background: var(--border); margin: 0 1rem;"></div>
+        
+        <a href="{% url 'export_excel' project.id %}" class="btn btn-outline"><i class="fas fa-file-excel"></i> Excel</a>
+        <button onclick="exportToPDF()" class="btn btn-outline"><i class="fas fa-file-pdf"></i> PDF</button>
+        <button onclick="exportToImage()" class="btn btn-outline"><i class="fas fa-image"></i> Image</button>
+    </div>
+</div>
+
+<div class="card" style="padding: 1rem;">
+    <h3 style="margin-top: 0; margin-bottom: 1rem;"><i class="fas fa-chart-gantt"></i> Diagramme de Gantt</h3>
+    <div id="gantt-chart"></div>
+</div>
+
+<div class="card">
+    <h3 style="margin-top: 0;"><i class="fas fa-list-check"></i> Traçabilité des Tâches</h3>
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Nom de la tâche</th>
+                    <th>Responsable</th>
+                    <th>Estimation (h)</th>
+                    <th>Statut</th>
+                    <th>Couleur</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for task in project.tasks.all %}
+                <tr>
+                    <td><strong>{{ task.name }}</strong></td>
+                    <td>
+                        {% if task.assigned_to %}
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div style="width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-size: 0.7rem;">
+                                    {{ task.assigned_to.username|slice:":1"|upper }}
+                                </div>
+                                {{ task.assigned_to.username }}
+                            </div>
+                        {% else %}
+                            <span style="color: var(--text-muted);">Non assigné</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ task.duration_estimation }}h</td>
+                    <td>
+                        <span class="status-pill status-{{ task.status.lower }}">
+                            {{ task.get_status_display }}
+                        </span>
+                    </td>
+                    <td>
+                        <div style="width: 20px; height: 20px; border-radius: 4px; background-color: {{ task.color }}; border: 1px solid rgba(0,0,0,0.1);"></div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">Aucune tâche trouvée.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <h3 style="margin-top: 0;"><i class="fas fa-layer-group"></i> Tâches par Sprint (Tableau Seul)</h3>
+    {% for sprint in sprints %}
+    <div style="margin-bottom: 2rem;">
+        <h4 style="display: flex; justify-content: space-between; align-items: center; background: #f8fafc; padding: 0.75rem 1rem; border-radius: 0.5rem; border-left: 4px solid var(--primary);">
+            <span>{{ sprint.name }}</span>
+            <span style="font-size: 0.8rem; font-weight: normal; color: var(--text-muted);">{{ sprint.start_date }} - {{ sprint.end_date }}</span>
+        </h4>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Tâche</th>
+                        <th>Responsable</th>
+                        <th>Statut</th>
+                        <th>Progrès</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for task in sprint.tasks.all %}
+                    <tr>
+                        <td>{{ task.name }}</td>
+                        <td>{{ task.assigned_to.username|default:"Non assigné" }}</td>
+                        <td>
+                            <span class="status-pill status-{{ task.status.lower }}">
+                                {{ task.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <div style="width: 100%; background: #e2e8f0; height: 8px; border-radius: 4px; overflow: hidden;">
+                                <div style="width: {{ task.progress }}%; background: var(--primary); height: 100%;"></div>
+                            </div>
+                            <span style="font-size: 0.7rem; color: var(--text-muted);">{{ task.progress }}%</span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: var(--text-muted); font-style: italic;">Aucune tâche dans ce sprint.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% empty %}
+    <p style="text-align: center; color: var(--text-muted); padding: 1rem;">Aucun sprint défini.</p>
+    {% endfor %}
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr; gap: 2rem;">
+    <div class="card">
+        <h3>Équipe Scrum</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+            <div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Product Owner</div>
+                <strong>{{ project.product_owner.username }}</strong>
+            </div>
+            <div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Scrum Master</div>
+                <strong>{{ project.scrum_master.username }}</strong>
+            </div>
+            <div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Membres</div>
+                <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.25rem;">
+                    {% for member in project.team_members.all %}
+                    <span style="background: #e2e8f0; padding: 0.2rem 0.6rem; border-radius: 0.25rem; font-size: 0.85rem;">{{ member.username }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let gantt;
+
+    async function initGantt() {
+        const response = await fetch("{% url 'api_tasks' project.id %}");
+        const tasks = await response.json();
+
+        if (tasks.length === 0) {
+            document.getElementById('gantt-chart').innerHTML = '<p style="text-align:center; padding: 2rem; color: var(--text-muted);">Aucune tâche à afficher. Ajoutez des tâches via l\'admin Django.</p>';
+            return;
+        }
+
+        // Color bars based on task data
+        tasks.forEach(task => {
+            if (task.color) {
+                // We will handle coloring via CSS or custom logic if frappe-gantt supports it
+            }
+        });
+
+        gantt = new Gantt("#gantt-chart", tasks, {
+            on_date_change: function(task, start, end) {
+                updateTask(task.id, { start: start, end: end });
+            },
+            on_progress_change: function(task, progress) {
+                updateTask(task.id, { progress: progress });
+            },
+            view_mode: 'Week',
+            language: 'fr',
+            custom_popup_html: function(task) {
+                const end_date = task._end.toLocaleDateString();
+                return `
+                    <div class="details-container" style="padding: 10px; background: white; border-radius: 8px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);">
+                        <div style="font-weight: bold; margin-bottom: 5px;">${task.name}</div>
+                        <div style="font-size: 0.8rem; color: #64748b;">Progrès: ${task.progress}%</div>
+                        <div style="font-size: 0.8rem; color: #64748b;">Fin: ${end_date}</div>
+                    </div>
+                `;
+            }
+        });
+
+        // Apply custom colors after render
+        applyCustomColors(tasks);
+    }
+
+    function applyCustomColors(tasks) {
+        tasks.forEach(task => {
+            if (task.color) {
+                const bar = document.querySelector(`[data-id="${task.id}"] .bar`);
+                if (bar) {
+                    bar.style.fill = task.color;
+                }
+                const barProgress = document.querySelector(`[data-id="${task.id}"] .bar-progress`);
+                if (barProgress) {
+                    // Make progress slightly darker or lighter
+                    barProgress.style.fill = 'rgba(0,0,0,0.1)'; 
+                }
+            }
+        });
+    }
+
+    async function updateTask(taskId, data) {
+        const payload = {};
+        if (data.start) payload.start = data.start.toISOString().split('T')[0];
+        if (data.end) payload.end = data.end.toISOString().split('T')[0];
+        if (data.progress) payload.progress = data.progress;
+
+        await fetch(`/api/task/${taskId}/update/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify(payload)
+        });
+    }
+
+    function changeView(mode) {
+        if (gantt) gantt.change_view_mode(mode);
+    }
+
+    function exportToImage() {
+        const element = document.getElementById('gantt-chart');
+        html2canvas(element, { backgroundColor: '#ffffff' }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = '{{ project.name }}_gantt.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        });
+    }
+
+    function exportToPDF() {
+        const { jsPDF } = window.jspdf;
+        const element = document.getElementById('gantt-chart');
+        
+        html2canvas(element, { backgroundColor: '#ffffff' }).then(canvas => {
+            const imgData = canvas.toDataURL('image/png');
+            const pdf = new jsPDF('l', 'mm', 'a4');
+            const imgProps = pdf.getImageProperties(imgData);
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+            pdf.save('{{ project.name }}_gantt.pdf');
+        });
+    }
+
+    initGantt();
+</script>
+{% endblock %}

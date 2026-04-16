@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Connexion - ScrumGantt</title>
+    <style>
+        body { background: #0f172a; color: white; font-family: sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+        .card { background: #1e293b; padding: 2rem; border-radius: 1rem; width: 300px; border: 1px solid #334155; }
+        input { width: 100%; padding: 0.75rem; margin: 0.5rem 0 1.5rem; background: #0f172a; border: 1px solid #334155; border-radius: 0.5rem; color: white; box-sizing: border-box; }
+        .btn { width: 100%; padding: 0.75rem; background: #4f46e5; border: none; border-radius: 0.5rem; color: white; font-weight: bold; cursor: pointer; }
+        a { color: #94a3b8; text-decoration: none; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2 style="text-align: center; color: #4f46e5;">ScrumGantt</h2>
+        <form method="POST">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="btn">Se connecter</button>
+        </form>
+        <p style="text-align: center; margin-top: 1rem;">
+            <a href="{% url 'register' %}">Pas encore de compte ? S'inscrire</a>
+        </p>
+    </div>
+</body>
+</html>
